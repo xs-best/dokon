@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XS Sale Bot</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,sans-serif;background:#0b0718;color:#fff;padding:14px 14px 170px;min-height:100vh;
+background-image:radial-gradient(circle at 0 0,#4c1d9577,transparent 45%),radial-gradient(circle at 100% 40%,#9d174d55,transparent 45%)}
+button,input{font-family:inherit;color:#fff;font-size:15px}
+button{cursor:pointer;border:0;background:none}
+.top{background:#161030;border:1px solid #2c2154;border-radius:24px;padding:14px}
+h1{font-size:22px;margin-bottom:12px}
+input{width:100%;padding:13px 16px;border-radius:14px;border:1px solid #372a66;background:#1d1540;outline-color:#db2777}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:12px}
+.chips button{white-space:nowrap;padding:10px 18px;border-radius:30px;border:1px solid #372a66;color:#c4b5fd;font-weight:600}
+.chips button.on{background:linear-gradient(135deg,#6d28d9,#db2777);color:#fff;border-color:transparent}
+.banner{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:20px;margin-top:12px}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.card{position:relative;text-align:left;background:#161030;border:1px solid #2c2154;border-radius:22px;padding:16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.card::after{content:"";position:absolute;top:22px;right:16px;width:10px;height:10px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px #34d39926}
+.card.on{border-color:#ec4899;box-shadow:0 0 20px #db277766}
+.ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:8px;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+img.ico{width:100%;height:auto;aspect-ratio:1;object-fit:contain}
+.card strong{font-size:16px}
+.card small{color:#a79fce;font-size:13px}
+.price{width:100%;border-top:1px solid #2c2154;padding-top:12px;margin-top:6px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700}
+.price em{font-style:normal;color:#f472b6;font-size:18px}
+.empty{grid-column:1/-1;text-align:center;color:#a79fce;padding:30px}
+#buy{position:fixed;left:14px;right:14px;bottom:96px;padding:16px;border-radius:18px;font-weight:800;color:#1f1147;background:linear-gradient(90deg,#facc15,#fb923c)}
+[hidden]{display:none!important}
+.bar{position:fixed;left:14px;right:14px;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:7px;background:#161030f2;border:1px solid #2c2154;border-radius:26px}
+.bar button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px;border-radius:20px;font-size:12px;color:#a79fce}
+.bar button.on{background:linear-gradient(135deg,#6d28d9,#db2777);color:#fff}
+.top h1{background:linear-gradient(90deg,#fff,#f9a8d4,#facc15);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{position:relative;overflow:hidden;margin-top:14px;border-radius:24px;padding:20px;background:linear-gradient(135deg,#6d28d9,#be185d);box-shadow:0 10px 30px #be185d55}
+.hero::after{content:"★";position:absolute;right:-10px;top:-26px;font-size:130px;color:#ffffff22;transform:rotate(15deg)}
+.hero h2{font-size:21px;margin-bottom:4px}
+.hero p{font-size:13px;margin-bottom:14px}
+.hero button,.wide button{position:relative;z-index:1;background:#facc15;color:#1f1147;font-weight:800;border-radius:14px;padding:11px 18px}
+.card{animation:up .35s ease both;background:linear-gradient(160deg,#1d1542,#130d2a);transition:transform .15s}
+.card:active{transform:scale(.96)}
+.wide{grid-column:1/-1;background:#161030;border:1px solid #6d28d9;border-radius:22px;padding:16px;display:grid;gap:10px}
+.wide div{display:flex;justify-content:space-between;align-items:center}
+.wide b{color:#facc15;font-size:18px}
+#sheet{position:fixed;inset:0;z-index:5;background:#000a;display:flex;align-items:flex-end}
+#sheet form{width:100%;background:#161030;border-radius:28px 28px 0 0;border-top:1px solid #6d28d9;padding:22px 18px;display:grid;gap:12px;animation:up .25s ease}
+#sheet button{padding:15px;border-radius:16px;font-weight:800}
+#sheet .ok{background:linear-gradient(90deg,#facc15,#fb923c);color:#1f1147}
+#sheet .no{color:#c4b5fd}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><h1>XS Sale Bot</h1><input id="q" type="search" placeholder="Qidirish: Stars, UC, NFT..." aria-label="Qidirish"><div class="chips" id="chips"></div></div>
+<div id="banner"></div>
+<div id="top"></div>
+<div id="list"></div>
+<button id="buy" hidden></button>
+<nav class="bar" id="bar"></nav>
+<div id="sheet" hidden><form id="form">
+<strong id="sum"></strong>
+<label id="lab" for="to"></label>
+<input id="to" required autocomplete="off">
+<button class="ok" type="submit">Tasdiqlash</button>
+<button class="no" type="button" id="cancel">Bekor qilish</button>
+</form></div>
+<script>
+// RASM QO'YISH: rasmni index.html yoniga yuklang va nomini yozing.
+const BANNER = "";   // masalan: "banner.jpg"
+// Mahsulot rasmi: ["50 Stars", "11 000 so'm", "stars.png"],
+const STAR_PRICE = 220; // 1 Stars narxi (so'm)
+const items = {
+  "⭐ Stars": [
+    ["50 Stars", "11 000 so'm"],
+    ["100 Stars", "22 000 so'm"],
+    ["500 Stars", "110 000 so'm"]
+  ],
+  "💎 Premium": [
+    ["3 oy", "155 000 so'm"],
+    ["6 oy", "210 000 so'm"],
+    ["12 oy", "375 000 so'm"]
+  ],
+  "🎮 O'yinlar": [
+    ["PUBG Mobile UC", "Narxini so'rash"],
+    ["Mobile Legends", "Narxini so'rash"],
+    ["Free Fire", "Narxini so'rash"],
+    // Yangi o'yin qo'shish: pastdagi qatordan // ni olib tashlang
+    // ["O'yin nomi", "Narxi"],
+  ],
+  "🎁 Gift": [
+    // [nomi, narxi, rasm fayli]
+    ["15 Stars gift", "3 300 so'm", "gift15.png"],
+    ["25 Stars gift", "5 500 so'm", "gift25.png"],
+    ["50 Stars gift", "11 000 so'm", "gift50.png"],
+    ["100 Stars gift", "22 000 so'm", "gift100.png"]
+  ],
+  "💠 NFT": [
+    ["NFT 1", "Narxini so'rash", "nft1.png"],
+    ["NFT 2", "Narxini so'rash", "nft2.png"],
+    ["NFT 3", "Narxini so'rash", "nft3.png"]
+  ]
+};
+// ====== SHU YERGACHA ======
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const P = {
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/>',
+  crown: '<path d="m3 7 4.5 4L12 5l4.5 6L21 7l-2 11H5z"/>',
+  game: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10.5v4M5 12.5h4M16 11h.01M18 14h.01"/>',
+  gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7S9 2 7 4s1 3 5 3c4 0 7-1 5-3s-5 3-5 3"/>',
+  gem: '<path d="M6 4h12l4 6-10 11L2 10zM2 10h20M9 4l-1 6 4 11 4-11-1-6"/>',
+  home: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'
+};
+const svg = n => { const s = el("span"); s.innerHTML = '<svg viewBox="0 0 24 24">' + P[n] + '</svg>'; return s.firstChild; };
+// bo'lim: [belgi, rang, izoh]
+const look = { "Stars": ["star", "#facc15", "Tezkor yetkazish"], "Premium": ["crown", "#c084fc", "3 · 6 · 12 oy obuna"], "O'yinlar": ["game", "#fb923c", "UC va donat"], "Gift": ["gift", "#fb7185", "Telegram sovg'alari"], "NFT": ["gem", "#818cf8", "Noyob NFT'lar"] };
+const short = k => k.slice(k.indexOf(" ") + 1);
+const meta = k => look[short(k)] || ["game", "#38bdf8", ""];
+let cat = "", page = "home", order = "", game = false;
+const history_ = () => { try { return JSON.parse(localStorage.getItem("orders")) || []; } catch (e) { return []; } };
+function card(icon, color, title, sub, price, img, click) {
+  const c = el("button", "card");
+  const make = () => { const i = el("span", "ico"); i.append(svg(icon)); i.style.setProperty("--c", color); return i; };
+  let i = make();
+  if (img) { i = el("img", "ico"); i.src = img; i.alt = ""; i.onerror = () => i.replaceWith(make()); }
+  const p = el("span", "price"); p.append(el("span", "", price), el("em", "", "→"));
+  c.append(i, el("strong", "", title), el("small", "", sub), p);
+  c.onclick = () => click(c);
+  return c;
+}
+function pick(k, name, price) {
+  order = short(k) + " — " + name + " — " + price;
+  game = short(k) === "O'yinlar";
+  $("buy").textContent = "Sotib olish · " + name; $("buy").hidden = false;
+}
+function calculator(k) {
+  const box = el("div", "wide"), input = el("input"), row = el("div"), sum = el("b"), go = el("button", "", "Tanlash");
+  input.type = "number"; input.min = 50; input.step = 1; input.inputMode = "numeric";
+  input.placeholder = "Boshqa miqdor (kamida 50)"; input.setAttribute("aria-label", "Stars miqdori");
+  const price = () => (Math.floor(+input.value) * STAR_PRICE).toLocaleString("ru-RU") + " so'm";
+  const valid = () => Math.floor(+input.value) >= 50;
+  input.oninput = () => { sum.textContent = valid() ? price() : ""; $("buy").hidden = true; for (const x of $("list").children) x.classList.remove("on"); };
+  go.onclick = () => { if (valid()) pick(k, Math.floor(+input.value) + " Stars", price()); else input.focus(); };
+  row.append(sum, go); box.append(input, row);
+  return box;
+}
+function hero() {
+  const h = el("div", "hero"), b = el("button", "", "Stars olish");
+  b.onclick = () => { cat = Object.keys(items)[0]; render(); };
+  h.append(el("h2", "", "Tez va qulay xarid"), el("p", "", "Stars, Premium, donat, Gift va NFT"), b);
+  return h;
+}
+function render() {
+  const list = $("list"), q = $("q").value.trim().toLowerCase();
+  list.textContent = ""; order = ""; $("buy").hidden = true;
+  for (const b of $("chips").children) b.className = b.dataset.k === cat ? "on" : "";
+  for (const b of $("bar").children) b.className = b.dataset.k === page ? "on" : "";
+  $("top").textContent = "";
+  if (page === "home" && !cat && !q) $("top").append(hero());
+  if (page === "past") {
+    const h = history_();
+    if (!h.length) list.append(el("div", "empty", "Hali buyurtma yo'q"));
+    for (const o of h) list.append(el("div", "empty", o));
+  } else if (page === "me") {
+    const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    list.append(el("div", "empty", u ? u.first_name + (u.username ? " · @" + u.username : "") : "Profil Telegram ichida ko'rinadi"));
+  } else if (!cat && !q) {
+    for (const k in items) { const [i, col, sub] = meta(k); list.append(card(i, col, short(k), sub, items[k].length + " ta mahsulot", "", () => { cat = k; render(); })); }
+  } else {
+    for (const k in items) {
+      if (cat && k !== cat) continue;
+      const [i, col] = meta(k);
+      for (const [name, price, img] of items[k]) {
+        if (q && !(name + " " + k).toLowerCase().includes(q)) continue;
+        list.append(card(i, col, name, short(k), price, img, c => {
+          for (const x of list.children) x.classList.remove("on");
+          c.classList.add("on");
+          pick(k, name, price);
+        }));
+      }
+    }
+    if (cat && short(cat) === "Stars" && !q) list.append(calculator(cat));
+    if (!list.children.length) list.append(el("div", "empty", "Hech narsa topilmadi"));
+  }
+}
+for (const k of ["", ...Object.keys(items)]) {
+  const b = el("button", "", k ? short(k) : "Barchasi"); b.dataset.k = k;
+  b.onclick = () => { cat = k; page = "home"; render(); };
+  $("chips").append(b);
+}
+for (const [k, icon, text] of [["home", "home", "Xizmatlar"], ["past", "time", "Tarix"], ["me", "user", "Profil"]]) {
+  const b = el("button"); b.dataset.k = k; b.append(svg(icon), text);
+  b.onclick = () => { page = k; render(); };
+  $("bar").append(b);
+}
+if (BANNER) { const b = el("img", "banner"); b.src = BANNER; b.alt = ""; b.onerror = () => b.remove(); $("banner").append(b); }
+$("q").oninput = () => { page = "home"; render(); };
+$("buy").onclick = () => {
+  const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  $("sum").textContent = order;
+  $("lab").textContent = game ? "O'yindagi ID raqamingiz" : "Kimga? Telegram @username";
+  $("to").value = !game && u && u.username ? "@" + u.username : "";
+  $("sheet").hidden = false;
+};
+$("cancel").onclick = () => { $("sheet").hidden = true; };
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const to = $("to").value.trim();
+  if (!to) return;
+  const full = order + " — " + (game ? "ID: " : "Kimga: ") + to;
+  try { localStorage.setItem("orders", JSON.stringify([full, ...history_()].slice(0, 20))); } catch (err) {}
+  $("sheet").hidden = true;
+  if (tg && tg.platform !== "unknown") tg.sendData(full); else alert(full);
+};
+const want = decodeURIComponent(location.search.slice(1)).toLowerCase();
+cat = Object.keys(items).find(k => want && k.toLowerCase().includes(want)) || "";
+render();
+</script>
+</body>
+</html>
